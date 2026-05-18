@@ -1,81 +1,81 @@
 name: CI 314551181
 
 on:
-    push:
-        branches:
-            - "**"
-    pull_request:
+  push:
+    branches:
+      - '**'
+  pull_request:
 
 permissions:
-    contents: read
-    checks: write
-    pull-requests: write
+  contents: read
+  checks: write
+  pull-requests: write
 
 concurrency:
-    group: ci-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    ci:
-        name: Lint / Typecheck / Test
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
+  ci:
+    name: Lint / Typecheck / Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: "22"
-                  cache: npm
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
 
-            - name: Install dependencies
-              run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-            - name: TypeScript typecheck
-              id: typecheck
-              run: npm run typecheck
+      - name: TypeScript typecheck
+        id: typecheck
+        run: npm run typecheck
 
-            - name: Prettier check
-              id: prettier
-              if: always()
-              run: npm run format:check
+      - name: Prettier check
+        id: prettier
+        if: always()
+        run: npm run format:check
 
-            - name: Run Vitest (with JUnit reporter)
-              id: test
-              if: always()
-              run: |
-                  mkdir -p reports
-                  npm test -- --reporter=default --reporter=junit --outputFile.junit=reports/vitest-junit.xml
+      - name: Run Vitest (with JUnit reporter)
+        id: test
+        if: always()
+        run: |
+          mkdir -p reports
+          npm test -- --reporter=default --reporter=junit --outputFile.junit=reports/vitest-junit.xml
 
-            - name: Publish test results to GitHub Checks
-              if: always()
-              uses: dorny/test-reporter@v1
-              with:
-                  name: Vitest Report
-                  path: reports/vitest-junit.xml
-                  reporter: jest-junit
-                  fail-on-error: false
+      - name: Publish test results to GitHub Checks
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Vitest Report
+          path: reports/vitest-junit.xml
+          reporter: jest-junit
+          fail-on-error: false
 
-            - name: Upload test report artifact
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                  name: test-report-${{ github.run_id }}
-                  path: reports/
-                  if-no-files-found: warn
+      - name: Upload test report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: warn
 
-            - name: Write CI summary to Actions run page
-              if: always()
-              run: |
-                  {
-                      echo "## CI Pipeline Summary (學號 314551181)"
-                      echo ""
-                      echo "| 檢查項目 | 結果 |"
-                      echo "| --- | --- |"
-                      echo "| TypeScript typecheck | ${{ steps.typecheck.outcome }} |"
-                      echo "| Prettier check | ${{ steps.prettier.outcome }} |"
-                      echo "| Vitest tests | ${{ steps.test.outcome }} |"
-                      echo ""
-                      echo "> 任一項目為 failure，整個 pipeline 都會被標記為失敗。"
-                  } >> "$GITHUB_STEP_SUMMARY"
+      - name: Write CI summary to Actions run page
+        if: always()
+        run: |
+          {
+              echo "## CI Pipeline Summary (學號 314551181)"
+              echo ""
+              echo "| 檢查項目 | 結果 |"
+              echo "| --- | --- |"
+              echo "| TypeScript typecheck | ${{ steps.typecheck.outcome }} |"
+              echo "| Prettier check | ${{ steps.prettier.outcome }} |"
+              echo "| Vitest tests | ${{ steps.test.outcome }} |"
+              echo ""
+              echo "> 任一項目為 failure，整個 pipeline 都會被標記為失敗。"
+          } >> "$GITHUB_STEP_SUMMARY"
